@@ -2,6 +2,8 @@ package br.edu.ifpb.monopoly.domain.partida.turno.command;
 
 import br.edu.ifpb.monopoly.domain.partida.turno.Turno;
 
+import java.util.Objects;
+
 public class VenderPropriedadeCommand implements ComandoTurno {
 
     @Override
@@ -10,7 +12,9 @@ public class VenderPropriedadeCommand implements ComandoTurno {
     }
 
     @Override
-    public void executar(Turno turno) {
-        turno.venderPropriedade();
+    public void executar(Turno turno, DadosComando dados) {
+        turno.venderPropriedade(
+                Objects.requireNonNull(dados.propriedade())
+        );
     }
 }

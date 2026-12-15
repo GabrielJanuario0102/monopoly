@@ -1,6 +1,6 @@
 package br.edu.ifpb.monopoly.domain.tabuleiro.casa.sortereves.carta;
 
-import br.edu.ifpb.monopoly.domain.jogador.Jogador;
+import br.edu.ifpb.monopoly.domain.partida.turno.Turno;
 
 import java.math.BigDecimal;
 
@@ -20,7 +20,7 @@ public record CartaPenalidade(
     }
 
     @Override
-    public void executar(Jogador jogador) {
-        jogador.pagar(valor);
+    public void executar(Turno turno) {
+        turno.registrarPenalidade(valor);
     }
 }

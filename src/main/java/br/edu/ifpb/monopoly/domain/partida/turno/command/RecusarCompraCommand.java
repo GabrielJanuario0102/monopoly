@@ -10,7 +10,7 @@ public class RecusarCompraCommand implements ComandoTurno {
     }
 
     @Override
-    public void executar(Turno turno) {
+    public void executar(Turno turno, DadosComando dadosComando) {
         turno.recusarCompra();
     }
 }

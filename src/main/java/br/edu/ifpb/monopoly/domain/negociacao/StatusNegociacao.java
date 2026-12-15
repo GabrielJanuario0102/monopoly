@@ -4,5 +4,6 @@ public enum StatusNegociacao {
     PENDENTE,
     ACEITA,
     RECUSADA,
-    CANCELADA
+    CANCELADA,
+    EFETIVADA
 }

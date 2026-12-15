@@ -2,11 +2,11 @@ package br.edu.ifpb.monopoly.domain.partida.turno.state;
 
 import br.edu.ifpb.monopoly.domain.partida.turno.Turno;
 import br.edu.ifpb.monopoly.domain.partida.turno.command.ComandoTurno;
-import lombok.Getter;
+import br.edu.ifpb.monopoly.domain.partida.turno.command.DadosComando;
 
 import java.util.List;
+import java.util.Objects;
 
-@Getter
 public abstract class EstadoTurno {
 
     private final List<ComandoTurno> comandos;
@@ -15,13 +15,28 @@ public abstract class EstadoTurno {
         this.comandos = List.copyOf(comandos);
     }
 
-    public void executarComando(Turno turno, ComandoTurno comando) {
-        if (!comandos.contains(comando)) {
-            throw new IllegalStateException(
-                    "Comando indisponível no estado atual."
-            );
+    public final List<ComandoTurno> getComandos() {
+        return comandos;
+    }
+
+    public final void executarComando(
+            Turno turno,
+            ComandoTurno comando,
+            DadosComando dados
+    ) {
+        Objects.requireNonNull(turno);
+        Objects.requireNonNull(comando);
+        Objects.requireNonNull(dados);
+
+        for (ComandoTurno permitido : comandos) {
+            if (permitido == comando) {
+                permitido.executar(turno, dados);
+                return;
+            }
         }
 
-        comando.executar(turno);
+        throw new IllegalStateException(
+                "Comando indisponível no estado atual."
+        );
     }
 }

@@ -24,4 +24,9 @@ public class CasaInicial extends Casa {
     public void executarAcao(Turno turno) {
         turno.aguardarEncerramento();
     }
+
+    @Override
+    public BigDecimal recompensaPorVolta() {
+        return recompensa;
+    }
 }

@@ -2,6 +2,8 @@ package br.edu.ifpb.monopoly.domain.tabuleiro.casa;
 
 import br.edu.ifpb.monopoly.domain.partida.turno.Turno;
 
+import java.math.BigDecimal;
+
 public abstract class Casa {
 
     private final String nome;
@@ -19,4 +21,8 @@ public abstract class Casa {
     }
 
     public abstract void executarAcao(Turno turno);
+
+    public BigDecimal recompensaPorVolta() {
+        return BigDecimal.ZERO;
+    }
 }

@@ -1,10 +1,16 @@
 package br.edu.ifpb.monopoly.domain.partida;
 
-import br.edu.ifpb.monopoly.domain.jogador.Jogador;
-
 import java.util.List;
+import java.util.Objects;
 
 public record ResultadoPartida(
-        Jogador vencedor,
-        List<Jogador> jogadores
-) {}
+        ResultadoJogador vencedor,
+        List<ResultadoJogador> jogadores
+) {
+
+    public ResultadoPartida {
+        Objects.requireNonNull(vencedor);
+
+        jogadores = List.copyOf(jogadores);
+    }
+}

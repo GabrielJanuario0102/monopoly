@@ -1,10 +1,10 @@
 package br.edu.ifpb.monopoly.domain.tabuleiro.casa.sortereves.carta;
 
-import br.edu.ifpb.monopoly.domain.jogador.Jogador;
+import br.edu.ifpb.monopoly.domain.partida.turno.Turno;
 
 public interface Carta {
 
     String descricao();
 
-    void executar(Jogador jogador);
+    void executar(Turno turno);
 }

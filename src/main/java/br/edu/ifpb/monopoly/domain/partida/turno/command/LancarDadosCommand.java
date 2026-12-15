@@ -10,7 +10,7 @@ public class LancarDadosCommand implements ComandoTurno {
     }
 
     @Override
-    public void executar(Turno turno) {
+    public void executar(Turno turno, DadosComando dados) {
         turno.lancarDados();
     }
 }

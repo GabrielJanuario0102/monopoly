@@ -6,5 +6,5 @@ public interface ComandoTurno {
 
     String getNome();
 
-    void executar(Turno turno);
+    void executar(Turno turno, DadosComando dados);
 }
