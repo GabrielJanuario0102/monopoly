@@ -6,9 +6,12 @@ import br.edu.ifpb.monopoly.domain.partida.turno.dado.Dado;
 import br.edu.ifpb.monopoly.domain.partida.turno.dado.ResultadoDados;
 import br.edu.ifpb.monopoly.domain.partida.turno.state.AguardandoDados;
 import br.edu.ifpb.monopoly.domain.partida.turno.state.EstadoTurno;
+import lombok.Getter;
 
+import java.math.BigDecimal;
 import java.util.List;
 
+@Getter
 public class Turno {
     private final Jogador jogador;
     private final Dado primeiroDado;
@@ -29,5 +32,11 @@ public class Turno {
 
     public void executarComando(ComandoTurno comando) {
         estado.executarComando(this, comando);
+    }
+
+    public void aguardarEncerramento() {
+    }
+
+    public void registrarImposto(BigDecimal valorImposto) {
     }
 }
