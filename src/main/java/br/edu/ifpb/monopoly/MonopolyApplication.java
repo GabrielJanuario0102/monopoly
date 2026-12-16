@@ -1,13 +1,12 @@
 package br.edu.ifpb.monopoly;
 
-import org.springframework.boot.SpringApplication;
+import br.edu.ifpb.monopoly.infrastructure.javafx.MonopolyFxApplication;
+import javafx.application.Application;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 
 @SpringBootApplication
 public class MonopolyApplication {
-
-	public static void main(String[] args) {
-		SpringApplication.run(MonopolyApplication.class, args);
-	}
-
+    public static void main(String[] args) {
+        Application.launch(MonopolyFxApplication.class, args);
+    }
 }
