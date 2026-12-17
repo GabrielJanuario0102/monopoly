@@ -6,7 +6,6 @@ import br.edu.ifpb.monopoly.domain.jogador.Jogador;
 import java.math.BigDecimal;
 import java.util.Objects;
 
-@FunctionalInterface
 public interface DestinatarioPagamento {
 
     void receber(Jogador devedor, BigDecimal valor, Banco banco);

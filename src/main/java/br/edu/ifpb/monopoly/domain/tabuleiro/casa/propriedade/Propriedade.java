@@ -3,6 +3,9 @@ package br.edu.ifpb.monopoly.domain.tabuleiro.casa.propriedade;
 import br.edu.ifpb.monopoly.domain.jogador.Jogador;
 import br.edu.ifpb.monopoly.domain.partida.turno.Turno;
 import br.edu.ifpb.monopoly.domain.tabuleiro.casa.Casa;
+import br.edu.ifpb.monopoly.domain.tabuleiro.casa.propriedade.acaoPropriedade.AcaoPropriedade;
+import br.edu.ifpb.monopoly.domain.tabuleiro.casa.propriedade.acaoPropriedade.AcaoPropriedadeDisponivel;
+import br.edu.ifpb.monopoly.domain.tabuleiro.casa.propriedade.acaoPropriedade.AcaoPropriedadeIndisponivel;
 
 import java.math.BigDecimal;
 import java.util.Objects;
@@ -16,7 +19,7 @@ public class Propriedade extends Casa {
     private final BigDecimal aluguelBase;
 
     private Jogador proprietario;
-    private AcaoPropriedade acao = AcaoPropriedade.DISPONIVEL;
+    private AcaoPropriedade acao = new AcaoPropriedadeDisponivel();
 
     public Propriedade(
             String nome,
@@ -82,7 +85,7 @@ public class Propriedade extends Casa {
         jogador.pagar(precoCompra);
 
         this.proprietario = jogador;
-        this.acao = AcaoPropriedade.PROPRIA;
+        this.acao = atualizarEstadoIndisponivel();
     }
 
     public void vender(Jogador jogador) {
@@ -92,7 +95,7 @@ public class Propriedade extends Casa {
         jogador.receber(calcularValorVenda());
 
         this.proprietario = null;
-        this.acao = AcaoPropriedade.DISPONIVEL;
+        this.acao = atualizarEstadoDisponivel();
     }
 
     public void transferir(
@@ -110,7 +113,7 @@ public class Propriedade extends Casa {
         }
 
         this.proprietario = destino;
-        this.acao = AcaoPropriedade.PROPRIA;
+        this.acao = atualizarEstadoIndisponivel();
     }
 
     protected final void validarProprietario(Jogador jogador) {
@@ -133,14 +136,16 @@ public class Propriedade extends Casa {
 
     @Override
     public void executarAcao(Turno turno) {
-        if (isDisponivel()) {
-            acao = AcaoPropriedade.DISPONIVEL;
-        } else if (pertenceA(turno.getJogador())) {
-            acao = AcaoPropriedade.PROPRIA;
-        } else {
-            acao = AcaoPropriedade.DE_OUTRO_JOGADOR;
-        }
 
         acao.executar(this, turno);
+    }
+
+    private AcaoPropriedade atualizarEstadoDisponivel(){
+        return new AcaoPropriedadeDisponivel();
+    }
+
+
+    private AcaoPropriedade atualizarEstadoIndisponivel(){
+        return new AcaoPropriedadeIndisponivel();
     }
 }
