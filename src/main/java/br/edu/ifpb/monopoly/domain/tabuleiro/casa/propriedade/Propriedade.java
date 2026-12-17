@@ -16,6 +16,7 @@ public class Propriedade extends Casa {
     private final BigDecimal aluguelBase;
 
     private Jogador proprietario;
+    private AcaoPropriedade acao = AcaoPropriedade.DISPONIVEL;
 
     public Propriedade(
             String nome,
@@ -81,6 +82,7 @@ public class Propriedade extends Casa {
         jogador.pagar(precoCompra);
 
         this.proprietario = jogador;
+        this.acao = AcaoPropriedade.PROPRIA;
     }
 
     public void vender(Jogador jogador) {
@@ -90,6 +92,7 @@ public class Propriedade extends Casa {
         jogador.receber(calcularValorVenda());
 
         this.proprietario = null;
+        this.acao = AcaoPropriedade.DISPONIVEL;
     }
 
     public void transferir(
@@ -107,6 +110,7 @@ public class Propriedade extends Casa {
         }
 
         this.proprietario = destino;
+        this.acao = AcaoPropriedade.PROPRIA;
     }
 
     protected final void validarProprietario(Jogador jogador) {
@@ -129,18 +133,14 @@ public class Propriedade extends Casa {
 
     @Override
     public void executarAcao(Turno turno) {
-        Jogador jogador = turno.getJogador();
-
         if (isDisponivel()) {
-            turno.oferecerPropriedade(this);
-            return;
+            acao = AcaoPropriedade.DISPONIVEL;
+        } else if (pertenceA(turno.getJogador())) {
+            acao = AcaoPropriedade.PROPRIA;
+        } else {
+            acao = AcaoPropriedade.DE_OUTRO_JOGADOR;
         }
 
-        if (pertenceA(jogador)) {
-            turno.aguardarEncerramento();
-            return;
-        }
-
-        turno.registrarAluguel(this);
+        acao.executar(this, turno);
     }
 }

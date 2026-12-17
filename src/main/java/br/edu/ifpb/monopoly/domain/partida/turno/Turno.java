@@ -7,7 +7,11 @@ import br.edu.ifpb.monopoly.domain.partida.turno.command.ComandoTurno;
 import br.edu.ifpb.monopoly.domain.partida.turno.command.DadosComando;
 import br.edu.ifpb.monopoly.domain.partida.turno.dado.Dado;
 import br.edu.ifpb.monopoly.domain.partida.turno.dado.ResultadoDados;
-import br.edu.ifpb.monopoly.domain.partida.turno.state.*;
+import br.edu.ifpb.monopoly.domain.partida.turno.state.AguardandoAcao;
+import br.edu.ifpb.monopoly.domain.partida.turno.state.AguardandoDados;
+import br.edu.ifpb.monopoly.domain.partida.turno.state.AguardandoEncerramento;
+import br.edu.ifpb.monopoly.domain.partida.turno.state.AguardandoPagamento;
+import br.edu.ifpb.monopoly.domain.partida.turno.state.EstadoTurno;
 import br.edu.ifpb.monopoly.domain.tabuleiro.Tabuleiro;
 import br.edu.ifpb.monopoly.domain.tabuleiro.casa.Casa;
 import br.edu.ifpb.monopoly.domain.tabuleiro.casa.propriedade.Propriedade;
@@ -26,6 +30,14 @@ public class Turno {
     private final Tabuleiro tabuleiro;
     private final Banco banco;
 
+    private final GestorPagamentos gestorPagamentos = new GestorPagamentos();
+
+    private final GestorFalencia gestorFalencia = new GestorFalencia();
+
+    private final GestorPropriedades gestorPropriedades = new GestorPropriedades();
+
+    private final MovimentadorTurno movimentadorTurno = new MovimentadorTurno();
+
     private final Dado primeiroDado;
     private final Dado segundoDado;
 
@@ -33,7 +45,6 @@ public class Turno {
     private ResultadoDados resultadoDados;
 
     private Propriedade propriedadeOferecida;
-    private PagamentoPendente pagamentoPendente;
 
     private boolean encerrado;
     private boolean executandoComando;
@@ -65,6 +76,10 @@ public class Turno {
         } else {
             this.estado = new AguardandoDados();
         }
+    }
+
+    public PagamentoPendente getPagamentoPendente() {
+        return gestorPagamentos.getPagamentoPendente();
     }
 
     // State e Command
@@ -121,29 +136,14 @@ public class Turno {
                 segundoDado.lancar()
         );
 
-        movimentarJogador(resultadoDados.soma());
+        movimentadorTurno.movimentar(
+                jogador,
+                tabuleiro,
+                banco,
+                resultadoDados.soma()
+        );
 
         executarCasaAtual();
-    }
-
-    private void movimentarJogador(int passos) {
-        int posicaoAtual = jogador.getPosicao();
-        int quantidadeCasas = tabuleiro.getQuantidadeCasas();
-
-        int deslocamento = posicaoAtual + passos;
-
-        int voltasCompletas = deslocamento / quantidadeCasas;
-        int novaPosicao = deslocamento % quantidadeCasas;
-
-        if (voltasCompletas > 0) {
-            BigDecimal recompensa = tabuleiro
-                    .getRecompensaVolta()
-                    .multiply(BigDecimal.valueOf(voltasCompletas));
-
-            banco.recompensar(jogador, recompensa);
-        }
-
-        jogador.moverPara(novaPosicao);
     }
 
     private void executarCasaAtual() {
@@ -179,7 +179,7 @@ public class Turno {
         validarExecucaoComando();
         validarOferta();
 
-        propriedadeOferecida.comprar(jogador);
+        gestorPropriedades.comprar(propriedadeOferecida, jogador);
 
         this.propriedadeOferecida = null;
 
@@ -207,109 +207,41 @@ public class Turno {
 
     public void registrarImposto(BigDecimal valor) {
         validarExecucaoCasa();
-
-        registrarPagamento(
-                new PagamentoPendente(
-                        "Imposto",
-                        valor,
-                        null
-                )
-        );
+        gestorPagamentos.registrarImposto(valor);
+        this.estado = new AguardandoPagamento();
     }
 
     public void registrarPenalidade(BigDecimal valor) {
         validarExecucaoCasa();
-
-        registrarPagamento(
-                new PagamentoPendente(
-                        "Penalidade",
-                        valor,
-                        null
-                )
-        );
+        gestorPagamentos.registrarPenalidade(valor);
+        this.estado = new AguardandoPagamento();
     }
 
     public void registrarAluguel(Propriedade propriedade) {
         validarExecucaoCasa();
-
         Objects.requireNonNull(propriedade);
 
-        Jogador proprietario = propriedade.getProprietario();
+        boolean pagamentoRegistrado =
+                gestorPagamentos.registrarAluguel(propriedade, jogador);
 
-        if (proprietario == null || proprietario == jogador) {
-            throw new IllegalStateException(
-                    "Não existe aluguel a pagar."
-            );
-        }
-
-        BigDecimal aluguel = propriedade.calcularAluguel();
-
-        if (aluguel.signum() == 0) {
+        if (pagamentoRegistrado) {
+            this.estado = new AguardandoPagamento();
+        } else {
             prepararEncerramento();
-            return;
         }
-
-        registrarPagamento(
-                new PagamentoPendente(
-                        "Aluguel: " + propriedade.getNome(),
-                        aluguel,
-                        proprietario
-                )
-        );
-    }
-
-    private void registrarPagamento(PagamentoPendente pagamento) {
-        Objects.requireNonNull(pagamento);
-
-        if (pagamentoPendente != null) {
-            throw new IllegalStateException(
-                    "Já existe um pagamento pendente."
-            );
-        }
-
-        this.pagamentoPendente = pagamento;
-        this.estado = new AguardandoPagamento();
     }
 
     public void pagar() {
         validarExecucaoComando();
-        validarPagamentoPendente();
-
-        pagamentoPendente.pagar(jogador, banco);
-
-        this.pagamentoPendente = null;
-
+        gestorPagamentos.pagar(jogador, banco);
         prepararEncerramento();
-    }
-
-    private void validarPagamentoPendente() {
-        if (pagamentoPendente == null) {
-            throw new IllegalStateException(
-                    "Não existe pagamento pendente."
-            );
-        }
     }
 
     // Venda e negociação
 
     public void venderPropriedade(Propriedade propriedade) {
         validarExecucaoComando();
-
-        Objects.requireNonNull(propriedade);
-
-        if (!propriedade.pertenceA(jogador)) {
-            throw new IllegalStateException(
-                    "A propriedade não pertence ao jogador."
-            );
-        }
-
-        if (!tabuleiro.getCasas().contains(propriedade)) {
-            throw new IllegalArgumentException(
-                    "A propriedade não pertence ao tabuleiro."
-            );
-        }
-
-        propriedade.vender(jogador);
+        gestorPropriedades.vender(propriedade, jogador, tabuleiro);
     }
 
     public void negociar(Negociacao negociacao) {
@@ -349,7 +281,7 @@ public class Turno {
     }
 
     private void validarAusenciaPendencias() {
-        if (pagamentoPendente != null) {
+        if (getPagamentoPendente() != null) {
             throw new IllegalStateException(
                     "Existe um pagamento pendente."
             );
@@ -399,79 +331,35 @@ public class Turno {
     }
 
     public boolean consegueLiquidarDivida() {
-        validarPagamentoPendente();
-
-        BigDecimal recursosDisponiveis = tabuleiro
-                .getPropriedadesDe(jogador)
-                .stream()
-                .map(Propriedade::calcularValorVenda)
-                .reduce(jogador.getSaldo(), BigDecimal::add);
-
-        return recursosDisponiveis.compareTo(
-                pagamentoPendente.valor()
-        ) >= 0;
+        PagamentoPendente pagamento = gestorPagamentos.exigirPagamentoPendente();
+        return gestorFalencia.consegueLiquidarDivida(
+                jogador,
+                tabuleiro,
+                pagamento
+        );
     }
 
     public void declararFalencia() {
         validarExecucaoComando();
-        validarPagamentoPendente();
-
-        if (consegueLiquidarDivida()) {
-            throw new IllegalStateException(
-                    "O jogador ainda possui recursos para pagar a dívida."
-            );
-        }
-
-        liquidarPropriedades();
-
-        pagarSaldoRestante();
-
-        this.pagamentoPendente = null;
-
-        jogador.declararFalencia();
-
+        gestorFalencia.declararFalencia(
+                jogador,
+                tabuleiro,
+                banco,
+                gestorPagamentos
+        );
         this.encerrado = true;
-    }
-
-    private void liquidarPropriedades() {
-        List<Propriedade> propriedades =
-                tabuleiro.getPropriedadesDe(jogador);
-
-        for (Propriedade propriedade : propriedades) {
-            propriedade.vender(jogador);
-        }
-    }
-
-    private void pagarSaldoRestante() {
-        BigDecimal saldo = jogador.getSaldo();
-
-        if (saldo.signum() == 0) {
-            return;
-        }
-
-        Jogador credor = pagamentoPendente.credor();
-
-        if (credor == null) {
-            banco.cobrar(jogador, saldo);
-        } else {
-            banco.transferir(jogador, credor, saldo);
-        }
     }
 
     public void construirCasa(Terreno terreno) {
         validarExecucaoComando();
         validarAusenciaPendencias();
-        validarTerreno(terreno);
-
-        terreno.construirCasa(jogador);
+        gestorPropriedades.construirCasa(terreno, jogador, tabuleiro);
     }
 
     public void construirHotel(Terreno terreno) {
         validarExecucaoComando();
         validarAusenciaPendencias();
-        validarTerreno(terreno);
-
-        terreno.construirHotel(jogador);
+        gestorPropriedades.construirHotel(terreno, jogador, tabuleiro);
     }
 
     public void venderMelhoria(
@@ -479,24 +367,12 @@ public class Turno {
             Melhoria melhoria
     ) {
         validarExecucaoComando();
-        validarTerreno(terreno);
-
-        terreno.removerMelhoria(jogador, melhoria);
+        gestorPropriedades.venderMelhoria(
+                terreno,
+                melhoria,
+                jogador,
+                tabuleiro
+        );
     }
 
-    private void validarTerreno(Terreno terreno) {
-        Objects.requireNonNull(terreno);
-
-        if (!tabuleiro.getPropriedades().contains(terreno)) {
-            throw new IllegalArgumentException(
-                    "O terreno não pertence ao tabuleiro."
-            );
-        }
-
-        if (!terreno.pertenceA(jogador)) {
-            throw new IllegalStateException(
-                    "O jogador não é proprietário do terreno."
-            );
-        }
-    }
 }

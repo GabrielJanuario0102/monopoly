@@ -126,23 +126,26 @@ public class Terreno extends Propriedade {
         BigDecimal valorVenda = melhoria.getCusto()
                 .multiply(TAXA_REVENDA);
 
-        if (melhoria == hotel) {
-            jogador.receber(valorVenda);
-
-            hotel = null;
-
-            return;
-        }
-
-        if (!casas.contains(melhoria)) {
+        if (!melhoria.removerDe(this)) {
             throw new IllegalStateException(
                     "A melhoria não pertence ao terreno."
             );
         }
 
         jogador.receber(valorVenda);
+    }
 
-        casas.remove(melhoria);
+    public boolean removerCasa(ConstrucaoCasa casa) {
+        return casas.remove(casa);
+    }
+
+    public boolean removerHotel(ConstrucaoHotel melhoria) {
+        if (hotel != melhoria) {
+            return false;
+        }
+
+        hotel = null;
+        return true;
     }
 
     @Override
